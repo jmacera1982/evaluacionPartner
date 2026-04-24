@@ -135,7 +135,7 @@
 <header id="exam-header" style="display:none">
   <div class="header-inner">
     <div class="logo"><span class="logo-dot"></span>Numia</div>
-    <span class="progress-text">Respondidas: <span id="answered-count">0</span> / 23</span>
+    <span class="progress-text">Respondidas: <span id="answered-count">0</span> / <span id="q-total">24</span></span>
   </div>
   <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar"></div></div>
 </header>
@@ -144,16 +144,16 @@
   <div class="hero">
     <p class="hero-label">Examen de certificación</p>
     <h1 class="hero-title">Numia <span>Manager</span></h1>
-    <p class="hero-sub">Seleccioná las respuestas correctas y presioná Enviar al finalizar. Se considera aprobado al alcanzar al menos el 50% del puntaje (50 puntos sobre 100).</p>
-    <div class="stats-bar">
-      <div class="stat-item"><span class="stat-num">23</span><span class="stat-lbl">Preguntas</span></div>
-      <div class="stat-item"><span class="stat-num">100</span><span class="stat-lbl">Puntos totales</span></div>
-      <div class="stat-item"><span class="stat-num">50</span><span class="stat-lbl">Mín. para aprobar (sobre 100)</span></div>
+    <p class="hero-sub" id="hero-exam-hint">Seleccioná las respuestas correctas y presioná Enviar al finalizar. Se considera aprobado al alcanzar al menos el 50% del puntaje total.</p>
+    <div class="stats-bar" id="exam-stats">
+      <div class="stat-item"><span class="stat-num" id="stat-questions">24</span><span class="stat-lbl">Preguntas</span></div>
+      <div class="stat-item"><span class="stat-num" id="stat-maxpts">104</span><span class="stat-lbl">Puntos totales</span></div>
+      <div class="stat-item"><span class="stat-num" id="stat-passmin">52</span><span class="stat-lbl" id="stat-passmin-lbl">Mín. para aprobar (sobre 104)</span></div>
     </div>
   </div>
   <main id="q-container"></main>
   <div class="submit-zone">
-    <div class="submit-info">Respondiste <span id="submit-count">0</span> de 23 preguntas</div>
+    <div class="submit-info">Respondiste <span id="submit-count">0</span> de <span id="submit-total">24</span> preguntas</div>
     <button class="btn-submit" onclick="submitExam()">Enviar evaluación →</button>
   </div>
 </div>
@@ -186,7 +186,7 @@ const questions = [
       'Sólo es posible si el CRM es Salesforce',
     ] },
 
-  { n:4, pts:5, type:'single',
+  { n:4, pts:5, type:'multi',
     text:'Un cliente desea implementar perfiles de puestos que sólo se encuentren disponibles en una sucursal piloto. ¿Cómo implementaría esto?',
     options:[
       'Generando el perfil de puesto y asignándolo sólo a esa sucursal',
@@ -195,7 +195,7 @@ const questions = [
     ] },
 
   { n:5, pts:5, type:'multi',
-    text:'Indique cuál de las siguientes afirmaciones son ciertas sobre el módulo de señalización.',
+    text:'Indique cuál de las siguientes afirmaciones son ciertas sobre el módulo de Cartelería digital.',
     options:[
       'Posee un widget Carrusel de texto conformado por un grupo de palabras u oraciones pasantes que se muestran continuamente',
       'Posee un widget de multimedia que permite combinar videos e imágenes',
@@ -258,7 +258,7 @@ const questions = [
       'Existen APIs que permiten generar entradas en turneros',
     ] },
 
-  { n:12, pts:5, type:'single',
+  { n:12, pts:5, type:'multi',
     text:'¿La solución permite integración con sistemas de accesos centralizados como Active Directory mediante el protocolo LDAP?',
     options:[
       'Es posible tanto por perfil de acceso como por sucursal',
@@ -282,9 +282,9 @@ const questions = [
     text:'¿La solución posee integración nativa con videollamada?',
     options:[
       'Sí, solo Vonage',
-      'Sí, Vonage, Zoom y Teams',
+      'Sí, Vonage, Zoom, AWS y Teams',
       'Sí, cualquier proveedor',
-      'No posee esta capacidad',
+      'Zoom y teams',
     ] },
 
   { n:15, pts:1, type:'single',
@@ -345,7 +345,7 @@ const questions = [
     ] },
 
   { n:21, pts:2, type:'multi',
-    text:'Indique cuál de las siguientes afirmaciones son correctas sobre señalización.',
+    text:'Indique cuál de las siguientes afirmaciones son correctas sobre Cartelería digital.',
     options:[
       'Es posible establecer vigencia para imágenes y activos',
       'No es posible asociar más de un canal a una TV',
@@ -369,7 +369,33 @@ const questions = [
       'Sí, es el comportamiento nativo',
       'No es posible',
     ] },
+
+  { n:24, pts:4, type:'multi',
+    text:'Numia ofrece funcionalidades de Speech Analytics. Indique qué afirmaciones son correctas.',
+    options:[
+      'Está disponible sólo para atención virtual',
+      'Está disponible para virtual, presencial y Chat',
+      'Es posible hacerlo analizando videos o textos grabados por fuera de Numia',
+      'Está disponible para todos los clientes de Numia',
+    ] , correct:[1,2]},
 ];
+
+function syncExamMeta() {
+  const n = questions.length;
+  const max = questions.reduce((a, q) => a + q.pts, 0);
+  const minPts = Math.ceil(max / 2);
+  const qT = document.getElementById('q-total');
+  if (qT) qT.textContent = n;
+  const sT = document.getElementById('submit-total');
+  if (sT) sT.textContent = n;
+  const sm = document.getElementById('stat-maxpts');
+  if (sm) sm.textContent = String(max);
+  const sp = document.getElementById('stat-passmin');
+  if (sp) sp.textContent = String(minPts);
+  const sl = document.getElementById('stat-passmin-lbl');
+  if (sl) sl.textContent = 'Mín. para aprobar (sobre ' + max + ')';
+}
+syncExamMeta();
 
 const ANSWER_STORAGE_KEY = 'numiaManagerExamAnswers';
 const EMAIL_STORAGE_KEY = 'numiaManagerExamEmail';

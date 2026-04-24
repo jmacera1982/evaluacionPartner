@@ -113,7 +113,7 @@
   <div class="results-hero">
     <p class="results-label">Resultado final</p>
     <div class="results-score" id="res-score">0</div>
-    <div class="results-score-sub">puntos de 100</div>
+    <div class="results-score-sub" id="res-score-sub">puntos de 100</div>
     <div class="results-badge" id="res-badge"></div>
     <p class="res-email-line" id="res-email-line" style="display:none">Registrado con: <strong id="res-email">—</strong></p>
     <p class="res-api-line" id="res-api-line" role="status"></p>
@@ -276,6 +276,10 @@ const questions = [
     text:'Un cliente desea enviar recordatorios personalizados a través de los canales SMS, WhatsApp y email. ¿Es esto posible?',
     options:['Sí, requiere integraciones','Sí, es el comportamiento nativo','No es posible'],
     correct:[1] },
+  { n:24, pts:4, type:'multi',
+    text:'Numia ofrece funcionalidades de Speech Analytics. Indique qué afirmaciones son correctas.',
+    options:['Está disponible sólo para atención virtual','Está disponible para virtual, presencial y Chat','Es posible hacerlo analizando videos o textos grabados por fuera de Numia','Está disponible para todos los clientes de Numia'],
+    correct:[1,2] },
 ];
 
 function loadAnswersFromStorage() {
@@ -318,7 +322,8 @@ function scoreExam(userSets) {
     totalScore += pts;
     return { q, status, pts, userSet, correctSet };
   });
-  return { totalScore, nCorrect, nIncorrect, nPartial, results, passed: totalScore >= 50 };
+  const maxPoints = questions.reduce((s, q) => s + q.pts, 0);
+  return { totalScore, nCorrect, nIncorrect, nPartial, results, maxPoints, passed: totalScore >= Math.ceil(maxPoints / 2) };
 }
 
 function formatUserAnswerText(q, userSet) {
@@ -335,7 +340,7 @@ function buildUserReplyHtml(q, userSet, status) {
   return `<div class="user-reply ${mod}"><span>Tu respuesta</span><div class="user-reply-lines">${lines}</div></div>`;
 }
 
-let lastPdfContext = { totalScore: 0, nCorrect: 0, nIncorrect: 0, nPartial: 0, passed: false, failedOrPartial: [], email: '' };
+let lastPdfContext = { totalScore: 0, nCorrect: 0, nIncorrect: 0, nPartial: 0, maxPoints: 100, passed: false, failedOrPartial: [], email: '' };
 
 function buildPdf() {
   const { jsPDF } = window.jspdf;
@@ -363,8 +368,9 @@ function buildPdf() {
   if (lastPdfContext.email) {
     lines1.push('Correo: ' + lastPdfContext.email, '');
   }
+  const maxP = lastPdfContext.maxPoints || 100;
   lines1.push(
-    `Puntaje: ${totalScore} / 100`,
+    `Puntaje: ${totalScore} / ${maxP}`,
     `Estado: ${passed ? 'Aprobado' : 'No aprobado'}`,
     '',
     `Preguntas correctas: ${nCorrect}`,
@@ -420,8 +426,10 @@ function buildPdf() {
 }
 
 function render(resultsState) {
-  const { totalScore, nCorrect, nIncorrect, nPartial, results, passed } = resultsState;
+  const { totalScore, nCorrect, nIncorrect, nPartial, results, passed, maxPoints } = resultsState;
   document.getElementById('res-score').textContent = totalScore;
+  const sub = document.getElementById('res-score-sub');
+  if (sub) sub.textContent = 'puntos de ' + (maxPoints != null ? maxPoints : 100);
   document.getElementById('res-correct').textContent = nCorrect;
   document.getElementById('res-incorrect').textContent = nIncorrect;
   document.getElementById('res-partial').textContent = nPartial;
@@ -430,7 +438,7 @@ function render(resultsState) {
   badge.className = 'results-badge ' + (passed ? 'badge-aprobado' : 'badge-reprobado');
 
   const failedOrPartial = results.filter((r) => r.status === 'incorrect' || r.status === 'partial');
-  lastPdfContext = { totalScore, nCorrect, nIncorrect, nPartial, passed, failedOrPartial: failedOrPartial };
+  lastPdfContext = { totalScore, nCorrect, nIncorrect, nPartial, maxPoints, passed, failedOrPartial: failedOrPartial, email: lastPdfContext.email };
 
   const chipMap = { incorrect: 'chip-incorrect', partial: 'chip-partial' };
   document.getElementById('review-container').innerHTML = failedOrPartial.length === 0
